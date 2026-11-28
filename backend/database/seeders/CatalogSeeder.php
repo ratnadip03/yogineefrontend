@@ -237,21 +237,21 @@ class CatalogSeeder extends Seeder
             }
         }
 
-        // 2. Seed Banner 2 (Mid-Page Promotional Carousel)
+        // 2. Seed Banner 2 (Mid-Page Promotional Carousel — image-only clickable by default)
         if (Banner::where('placement', 'banner_2')->count() === 0) {
             Banner::create([
                 'placement' => 'banner_2',
                 'media_type' => 'image',
-                'title' => "Pure Botanical Care.\nZero Added Mineral Oils.",
-                'subheading' => 'AYURVEDIC PROPRIETARY FORMULATION',
-                'subtitle' => 'Prepared strictly in artisanal small batches',
-                'description' => 'Cold-pressed Til Oil infused with Bhringraj, Amla, and Brahmi under the guidance of Dr. Amol Magadum.',
+                'title' => '',
+                'subheading' => '',
+                'subtitle' => '',
+                'description' => '',
                 'desktop_image' => '/assets/products/yoginee-bhringa-hair-oil-botanical.webp',
                 'mobile_image' => '/assets/products/yoginee-bhringa-hair-oil-botanical.webp',
-                'button_text' => 'Shop 100 ml Bottle',
-                'button_link' => '/products/yoginee-bhringa-hair-oil-100ml',
-                'secondary_button_text' => 'View Certifications',
-                'secondary_button_link' => '/info',
+                'button_text' => '',
+                'button_link' => '/product/yoginee-bhringa-hair-oil-100ml',
+                'secondary_button_text' => null,
+                'secondary_button_link' => null,
                 'sort_order' => 1,
                 'is_active' => true,
             ]);
@@ -259,13 +259,13 @@ class CatalogSeeder extends Seeder
             Banner::create([
                 'placement' => 'banner_2',
                 'media_type' => 'image',
-                'title' => "Special Introductory Pack:\nFree Shipping Above ₹499",
-                'subheading' => 'DOORSTEP DELIVERY ACROSS INDIA',
-                'subtitle' => 'Cash on Delivery & Razorpay Secure Checkout',
-                'description' => 'Experience genuine Ayurvedic hair therapy shipped directly from our pharmacy in Nippani.',
+                'title' => '',
+                'subheading' => '',
+                'subtitle' => '',
+                'description' => '',
                 'desktop_image' => '/assets/banners/hero-bhringa-desktop.webp',
                 'mobile_image' => '/assets/banners/hero-bhringa-mobile.webp',
-                'button_text' => 'Explore the Shop',
+                'button_text' => '',
                 'button_link' => '/shop',
                 'sort_order' => 2,
                 'is_active' => true,

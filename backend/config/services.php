@@ -39,6 +39,8 @@ return [
         'client_id' => env('GOOGLE_CLIENT_ID'),
         'client_secret' => env('GOOGLE_CLIENT_SECRET'),
         'redirect' => env('GOOGLE_REDIRECT_URI'),
+        'admin_redirect' => env('ADMIN_GOOGLE_REDIRECT_URI') ?: rtrim((string) env('APP_URL', 'http://localhost:5173'), '/').'/auth/admin/google/callback',
+        'admin_email' => env('ADMIN_GOOGLE_EMAIL'),
     ],
 
 ];

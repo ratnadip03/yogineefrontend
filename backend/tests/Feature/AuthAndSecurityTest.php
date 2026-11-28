@@ -283,4 +283,150 @@ class AuthAndSecurityTest extends TestCase
         $this->withHeaders($headers)->getJson('/api/v1/admin/auth/me')->assertStatus(401);
         $this->withHeaders($headers)->getJson('/api/v1/admin/dashboard')->assertStatus(401);
     }
+
+    private function mockAdminGoogleSocialiteUser(array $raw, ?string $email = null, string $name = 'Yoginee Admin'): void
+    {
+        $adminRedirect = 'http://localhost:5173/auth/admin/google/callback';
+        config([
+            'services.google.client_id' => 'test-client-id.apps.googleusercontent.com',
+            'services.google.client_secret' => 'test-client-secret',
+            'services.google.redirect' => 'http://localhost:5173/auth/google/callback',
+            'services.google.admin_redirect' => $adminRedirect,
+            'services.google.admin_email' => 'yogineehealthcare@gmail.com',
+        ]);
+
+        $socialiteUser = Mockery::mock(SocialiteUser::class);
+        $socialiteUser->shouldReceive('getRaw')->andReturn($raw);
+        $socialiteUser->shouldReceive('getId')->andReturn($raw['sub'] ?? '');
+        $socialiteUser->shouldReceive('getEmail')->andReturn($email ?? ($raw['email'] ?? ''));
+        $socialiteUser->shouldReceive('getName')->andReturn($name);
+        $socialiteUser->shouldReceive('getAvatar')->andReturn('https://example.com/admin-avatar.png');
+
+        $driver = Mockery::mock();
+        $driver->shouldReceive('redirectUrl')->with($adminRedirect)->once()->andReturnSelf();
+        $driver->shouldReceive('user')->once()->andReturn($socialiteUser);
+
+        Socialite::shouldReceive('driver')->with('google')->once()->andReturn($driver);
+    }
+
+    public function test_exclusive_admin_google_oauth_authenticates_authorized_admin_and_blocks_all_others(): void
+    {
+        $headers = $this->statefulHeaders();
+
+        // Provision the authorized admin row beforehand in admins table (never auto-created by OAuth)
+        $authorizedAdmin = new AdminUser([
+            'name' => 'Yoginee Healthcare Admin',
+            'email' => 'yogineehealthcare@gmail.com',
+            'username' => 'yogineehealthcare',
+            'password' => 'RandomHighEntropy#991',
+        ]);
+        $authorizedAdmin->role = 'superadmin';
+        $authorizedAdmin->is_active = true;
+        $authorizedAdmin->save();
+
+        $initialAdminCount = AdminUser::count();
+
+        // 1. Unauthorized Gmail account must be rejected with HTTP 403 and never create an AdminUser
+        $this->mockAdminGoogleSocialiteUser([
+            'sub' => 'google-admin-unauth-1',
+            'email' => 'other.person@gmail.com',
+            'email_verified' => true,
+        ], 'other.person@gmail.com', 'Other Person');
+
+        $this->withHeaders($headers)
+            ->get('/auth/admin/google/callback')
+            ->assertStatus(403);
+
+        $this->assertSame($initialAdminCount, AdminUser::count());
+        $this->assertDatabaseHas('admin_activities', [
+            'action' => 'Admin Google Login Rejected',
+        ]);
+        $this->withHeaders($headers)->getJson('/api/v1/admin/dashboard')->assertStatus(401);
+
+        // 2. Unverified Google email must be rejected with HTTP 403 even if email matches
+        $this->mockAdminGoogleSocialiteUser([
+            'sub' => 'google-admin-unverified',
+            'email' => 'yogineehealthcare@gmail.com',
+            'email_verified' => false,
+        ], 'yogineehealthcare@gmail.com', 'Unverified Admin');
+
+        $this->withHeaders($headers)
+            ->get('/auth/admin/google/callback')
+            ->assertStatus(403);
+        $this->withHeaders($headers)->getJson('/api/v1/admin/dashboard')->assertStatus(401);
+
+        // 3. Invalid OAuth state must be rejected with HTTP 403
+        $adminRedirect = 'http://localhost:5173/auth/admin/google/callback';
+        $stateDriver = Mockery::mock();
+        $stateDriver->shouldReceive('redirectUrl')->with($adminRedirect)->once()->andReturnSelf();
+        $stateDriver->shouldReceive('user')->once()->andThrow(new InvalidStateException('Invalid state'));
+        Socialite::shouldReceive('driver')->with('google')->once()->andReturn($stateDriver);
+
+        $this->withHeaders($headers)
+            ->get('/auth/admin/google/callback')
+            ->assertStatus(403);
+        $this->withHeaders($headers)->getJson('/api/v1/admin/dashboard')->assertStatus(401);
+
+        // 4. Customer Google session cannot access admin endpoints (403)
+        $this->mockGoogleSocialiteUser([
+            'sub' => 'google-customer-99',
+            'email' => 'customer.google@example.com',
+            'email_verified' => true,
+        ], 'customer.google@example.com', 'Customer Google');
+
+        $this->withHeaders($headers)->get('/auth/google/callback')->assertRedirect('/account?complete_profile=1&next=%2Faccount');
+        $this->withHeaders($headers)->getJson('/api/v1/admin/dashboard')->assertStatus(403);
+        $this->withHeaders($headers)->getJson('/api/v1/admin/auth/session')->assertOk()->assertJsonPath('data', null);
+        $this->withHeaders($headers)->postJson('/api/v1/auth/logout')->assertOk();
+
+        // 5. Authorized exclusive Google admin signs in, regenerates session, keeps customer guard unauthenticated
+        $this->mockAdminGoogleSocialiteUser([
+            'sub' => 'google-admin-auth-1',
+            'email' => 'YOGINEEHEALTHCARE@gmail.com',
+            'email_verified' => true,
+        ], 'YOGINEEHEALTHCARE@gmail.com', 'Yoginee Healthcare Admin');
+
+        $successRes = $this->withHeaders($headers)->get('/auth/admin/google/callback');
+        $successRes->assertRedirect('/admin');
+
+        $this->withHeaders($headers)
+            ->getJson('/api/v1/admin/auth/session')
+            ->assertOk()
+            ->assertJsonPath('data.email', 'yogineehealthcare@gmail.com')
+            ->assertJsonPath('data.role', 'superadmin');
+
+        // Customer auth guard must remain unauthenticated while admin guard is active
+        $this->withHeaders($headers)
+            ->getJson('/api/v1/auth/session')
+            ->assertOk()
+            ->assertJsonPath('data', null);
+
+        $this->withHeaders($headers)
+            ->getJson('/api/v1/admin/dashboard')
+            ->assertOk()
+            ->assertJsonPath('data.totalProducts', Product::count());
+
+        $this->assertDatabaseHas('admin_activities', [
+            'action' => 'Admin Google Login',
+            'admin_id' => $authorizedAdmin->id,
+        ]);
+
+        // 6. Admin logout invalidates session completely
+        $this->withHeaders($headers)->postJson('/api/v1/admin/auth/logout')->assertOk();
+        $this->withHeaders($headers)->getJson('/api/v1/admin/auth/me')->assertStatus(401);
+        $this->withHeaders($headers)->getJson('/api/v1/admin/dashboard')->assertStatus(401);
+
+        // 7. Missing AdminUser record in admins table rejects even authorized email (never auto-creates)
+        $authorizedAdmin->delete();
+        $this->mockAdminGoogleSocialiteUser([
+            'sub' => 'google-admin-auth-1',
+            'email' => 'yogineehealthcare@gmail.com',
+            'email_verified' => true,
+        ], 'yogineehealthcare@gmail.com', 'Yoginee Healthcare Admin');
+
+        $this->withHeaders($headers)
+            ->get('/auth/admin/google/callback')
+            ->assertStatus(403);
+        $this->assertNull(AdminUser::whereRaw('LOWER(email) = ?', ['yogineehealthcare@gmail.com'])->first());
+    }
 }

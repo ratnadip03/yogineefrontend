@@ -111,7 +111,7 @@ export const LoginPage: React.FC = () => {
 
   return (
     <main className="page-shell auth-page">
-      <div className="mb-6">
+      <div className="mb-3">
         <Link to="/" className="text-link inline-flex items-center gap-1.5">
           <ArrowLeft size={14} /> Back to home
         </Link>
@@ -129,7 +129,7 @@ export const LoginPage: React.FC = () => {
       )}
 
       {pendingLinkEmail ? (
-        <form onSubmit={onConfirmGoogleLink} className="auth-form" noValidate>
+        <form onSubmit={onConfirmGoogleLink} className="auth-form auth-form-compact" noValidate>
           <p className="text-xs leading-relaxed text-[#5c534a]">
             An account already exists for <strong>{pendingLinkEmail}</strong>. Enter your existing
             password once to link Google Sign-In securely.
@@ -178,7 +178,7 @@ export const LoginPage: React.FC = () => {
         </form>
       ) : (
         <>
-          <form onSubmit={onSubmit} className="auth-form" noValidate>
+          <form onSubmit={onSubmit} className="auth-form auth-form-compact" noValidate>
             <label>
               Email address
               <input

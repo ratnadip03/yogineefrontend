@@ -35,5 +35,9 @@ class AppServiceProvider extends ServiceProvider
                 Limit::perMinute(15)->by($request->ip()),
             ];
         });
+
+        RateLimiter::for('admin-google-oauth', function (Request $request) {
+            return Limit::perMinute(10)->by($request->ip());
+        });
     }
 }

@@ -15,6 +15,7 @@ export function useSubmitReview() {
     mutationFn: (data: ReviewSubmitData) => getReviewService().submit(data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['reviews'] });
+      queryClient.invalidateQueries({ queryKey: ['admin-reviews'] });
     },
   });
 }
@@ -23,6 +24,7 @@ export function useAdminReviews(filters?: ReviewFilters) {
   return useQuery({
     queryKey: ['admin-reviews', filters],
     queryFn: () => getAdminReviewService().getAll(filters),
+    refetchOnMount: 'always',
   });
 }
 

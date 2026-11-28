@@ -57,8 +57,8 @@ export const BannersPage: React.FC = () => {
     setPlacement(activePlacement);
     setMediaType('image');
     setTitle('');
-    setSubheading(activePlacement === 'banner_1' ? 'THE ART OF EVERYDAY AYURVEDA' : 'AYURVEDIC RITUAL');
-    setSubtitle("Nature's wisdom. Your ritual.");
+    setSubheading('');
+    setSubtitle('');
     setDescription('');
     setVideoUrl('');
     setPosterImage('');
@@ -66,8 +66,8 @@ export const BannersPage: React.FC = () => {
     setIndexCaption('NATURE MEETS NURTURE');
     setDurationSeconds(7);
     setDetectedVideoDuration(null);
-    setButtonText(activePlacement === 'banner_1' ? 'Discover the collection' : 'Shop 100 ml Bottle');
-    setButtonLink(activePlacement === 'banner_1' ? '/shop' : '/products/yoginee-bhringa-hair-oil-100ml');
+    setButtonText('');
+    setButtonLink(activePlacement === 'banner_1' ? '/shop' : '/product/yoginee-bhringa-hair-oil-100ml');
     setSecondaryButtonText('');
     setSecondaryButtonLink('');
     setDesktopImages([]);
@@ -80,7 +80,7 @@ export const BannersPage: React.FC = () => {
     setEditing(b);
     setPlacement(b.placement || 'banner_1');
     setMediaType(b.mediaType || 'image');
-    setTitle(b.title);
+    setTitle(b.title?.trim() === '.' ? '' : (b.title || ''));
     setSubheading(b.subheading || '');
     setSubtitle(b.subtitle || '');
     setDescription(b.description || '');
@@ -90,8 +90,8 @@ export const BannersPage: React.FC = () => {
     setIndexCaption(b.indexCaption || 'NATURE MEETS NURTURE');
     setDurationSeconds(b.durationSeconds ?? 7);
     setDetectedVideoDuration(null);
-    setButtonText(b.buttonText);
-    setButtonLink(b.buttonLink);
+    setButtonText(b.buttonText || '');
+    setButtonLink(b.buttonLink || '/shop');
     setSecondaryButtonText(b.secondaryButtonText || '');
     setSecondaryButtonLink(b.secondaryButtonLink || '');
     setDesktopImages(b.desktopImage ? [b.desktopImage] : []);
@@ -102,7 +102,10 @@ export const BannersPage: React.FC = () => {
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!title.trim()) return toast.error('Banner heading is required');
+    if (!buttonLink.trim()) {
+      return toast.error('Redirect URL is required');
+    }
+    const effectiveTitle = title.trim() === '.' ? '' : title.trim();
     const svc = getAdminBannerService();
     const resolvedDesktop =
       desktopImages[0] ?? (posterImage.trim() || '/assets/banners/campaign-brand-hero-desktop.webp');
@@ -112,10 +115,10 @@ export const BannersPage: React.FC = () => {
     const payload = {
       placement,
       mediaType,
-      title: title.trim(),
-      subheading: subheading.trim() || undefined,
+      title: effectiveTitle,
+      subheading: subheading.trim(),
       subtitle: subtitle.trim(),
-      description: description.trim() || undefined,
+      description: description.trim(),
       videoUrl: videoUrl.trim() || undefined,
       posterImage: posterImage.trim() || undefined,
       focalPoint: focalPoint || 'center center',
@@ -286,7 +289,9 @@ export const BannersPage: React.FC = () => {
                 </div>
                 <div className="min-w-0 space-y-1">
                   <div className="flex items-center gap-2 flex-wrap">
-                    <h3 className="font-semibold text-base text-text-primary truncate">{b.title}</h3>
+                    <h3 className="font-semibold text-base text-text-primary truncate">
+                      {b.title?.replace(/^\.$/, '').trim() || `Slide #${idx + 1} (Image-only clickable)`}
+                    </h3>
                     <Badge variant={b.isActive ? 'success' : 'secondary'} size="sm">
                       {b.isActive ? 'Active' : 'Hidden'}
                     </Badge>
@@ -299,9 +304,11 @@ export const BannersPage: React.FC = () => {
                       {b.subheading}
                     </p>
                   )}
-                  <p className="text-xs sm:text-sm text-text-secondary line-clamp-2">
-                    {b.description || b.subtitle}
-                  </p>
+                  {(b.description || b.subtitle) && (
+                    <p className="text-xs sm:text-sm text-text-secondary line-clamp-2">
+                      {b.description || b.subtitle}
+                    </p>
+                  )}
                   <div className="flex gap-4 text-xs text-primary pt-1 flex-wrap">
                     <span>
                       {b.mediaType === 'video'
@@ -312,9 +319,11 @@ export const BannersPage: React.FC = () => {
                       Crop: {b.focalPoint || 'center center'}
                     </span>
                     <span>
-                      Primary CTA: &ldquo;{b.buttonText}&rdquo; &rarr; {b.buttonLink}
+                      {b.placement === 'banner_1' || !b.buttonText?.trim()
+                        ? `Click Redirect: → ${b.buttonLink}`
+                        : `Primary CTA: "${b.buttonText}" → ${b.buttonLink}`}
                     </span>
-                    {b.secondaryButtonText && (
+                    {b.placement === 'banner_2' && b.secondaryButtonText && (
                       <span className="text-text-secondary">
                         Secondary CTA: &ldquo;{b.secondaryButtonText}&rdquo; &rarr; {b.secondaryButtonLink}
                       </span>
@@ -401,35 +410,56 @@ export const BannersPage: React.FC = () => {
             />
           </div>
 
+          {placement === 'banner_1' ? (
+            <div className="rounded-lg bg-emerald-50 border border-emerald-200 px-3.5 py-2.5 text-xs text-emerald-900">
+              <strong>Image-Only Clickable Hero Banner:</strong> Banner 1 renders only the uploaded image with no overlaid text. Clicking anywhere on the image redirects customers to the Click Redirect URL below.
+            </div>
+          ) : (
+            <div className="rounded-lg bg-emerald-50 border border-emerald-200 px-3.5 py-2.5 text-xs text-emerald-900">
+              <strong>Clickable Banner 2 (Optional Overlays):</strong> The whole image is clickable and redirects to the Destination URL below. Leave the text/button boxes empty for a clean image-only banner — only boxes you fill will appear on the slide.
+            </div>
+          )}
+
           <Input
-            label="Heading (use \n for line breaks)"
-            placeholder="e.g. Rooted in nature.\nMade for you."
+            label={
+              placement === 'banner_1'
+                ? 'Slide Label / Image Alt Text (for accessibility & admin reference)'
+                : 'Heading (optional — leave blank for image-only banner)'
+            }
+            placeholder={
+              placement === 'banner_1'
+                ? 'e.g. Festive Offer Banner — 10% Off'
+                : 'Leave empty to hide heading, or enter headline...'
+            }
             value={title}
             onChange={(e) => setTitle(e.target.value)}
-            required
           />
 
-          <Input
-            label="Eyebrow / Subheading"
-            placeholder="e.g. THE ART OF EVERYDAY AYURVEDA"
-            value={subheading}
-            onChange={(e) => setSubheading(e.target.value)}
-          />
+          {placement === 'banner_2' && (
+            <>
+              <Input
+                label="Eyebrow / Subheading (optional)"
+                placeholder="Leave blank to hide"
+                value={subheading}
+                onChange={(e) => setSubheading(e.target.value)}
+              />
 
-          <Input
-            label="Subtitle"
-            placeholder="e.g. Nature's wisdom. Your ritual."
-            value={subtitle}
-            onChange={(e) => setSubtitle(e.target.value)}
-          />
+              <Input
+                label="Subtitle (optional)"
+                placeholder="Leave blank to hide"
+                value={subtitle}
+                onChange={(e) => setSubtitle(e.target.value)}
+              />
 
-          <Textarea
-            label="Description Body"
-            placeholder="Detailed description or promo highlight..."
-            value={description}
-            onChange={(e) => setDescription(e.target.value)}
-            rows={2}
-          />
+              <Textarea
+                label="Description Body (optional)"
+                placeholder="Leave blank to hide description overlay"
+                value={description}
+                onChange={(e) => setDescription(e.target.value)}
+                rows={2}
+              />
+            </>
+          )}
 
           {mediaType === 'video' ? (
             <div className="space-y-3 bg-muted/40 p-4 rounded-lg border border-border">
@@ -545,35 +575,44 @@ export const BannersPage: React.FC = () => {
             />
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div className={placement === 'banner_1' ? 'space-y-4' : 'grid grid-cols-1 sm:grid-cols-2 gap-4'}>
+            {placement === 'banner_2' && (
+              <Input
+                label="Primary Button Text (optional)"
+                placeholder="Leave blank for clickable image only"
+                value={buttonText}
+                onChange={(e) => setButtonText(e.target.value)}
+              />
+            )}
             <Input
-              label="Primary Button Text"
-              value={buttonText}
-              onChange={(e) => setButtonText(e.target.value)}
-              required
-            />
-            <Input
-              label="Primary Button Destination"
+              label={
+                placement === 'banner_1'
+                  ? 'Click Redirect URL / Offer Link *'
+                  : 'Click Redirect / Button Destination URL *'
+              }
+              placeholder="e.g. /product/yoginee-bhringa-hair-oil-100ml or /shop"
               value={buttonLink}
               onChange={(e) => setButtonLink(e.target.value)}
               required
             />
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <Input
-              label="Secondary Button Text (optional)"
-              placeholder="e.g. Explore Ritual"
-              value={secondaryButtonText}
-              onChange={(e) => setSecondaryButtonText(e.target.value)}
-            />
-            <Input
-              label="Secondary Button Destination (optional)"
-              placeholder="e.g. #philosophy or /info"
-              value={secondaryButtonLink}
-              onChange={(e) => setSecondaryButtonLink(e.target.value)}
-            />
-          </div>
+          {placement === 'banner_2' && (
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <Input
+                label="Secondary Button Text (optional)"
+                placeholder="e.g. Explore Ritual"
+                value={secondaryButtonText}
+                onChange={(e) => setSecondaryButtonText(e.target.value)}
+              />
+              <Input
+                label="Secondary Button Destination (optional)"
+                placeholder="e.g. #philosophy or /info"
+                value={secondaryButtonLink}
+                onChange={(e) => setSecondaryButtonLink(e.target.value)}
+              />
+            </div>
+          )}
 
           <div className="flex items-center gap-2 pt-2">
             <input

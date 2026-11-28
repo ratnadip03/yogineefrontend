@@ -1,26 +1,25 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { useSettings } from '../../hooks';
 
 /**
- * Exact visual port of Horizons `apps/web/src/components/site-footer.tsx`.
+ * Storefront footer with Shri Shailam Ayurvedic Pharmacy branding.
  */
 export const Footer: React.FC = () => {
-  const { data: settings } = useSettings();
-  const brandTitle = settings?.businessName?.toUpperCase().startsWith('YOGINEE')
-    ? 'YOGINEE'
-    : (settings?.businessName ?? 'YOGINEE');
-
   return (
     <footer className="site-footer">
       <div>
-        <Link to="/" className="footer-brand">
-          {brandTitle}
+        <Link to="/" className="footer-brand inline-flex items-center gap-3">
+          <img
+            src="/assets/branding/shri-shailam-logo.png"
+            alt="Shri Shailam Ayurvedic Pharmacy"
+            className="w-12 h-12 object-contain rounded-full"
+          />
+          <span>SHRI SHAILAM</span>
         </Link>
         <p>
           Ancient wisdom. Everyday wellbeing.
           <br />
-          Ayurvedic healthcare &amp; haircare, India.
+          Shri Shailam Ayurvedic Pharmacy, India.
         </p>
       </div>
       <div>

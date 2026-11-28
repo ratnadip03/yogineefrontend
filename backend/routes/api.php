@@ -9,6 +9,7 @@ use App\Http\Controllers\Api\V1\OrderController;
 use App\Http\Controllers\Api\V1\ReviewController;
 use App\Http\Controllers\Api\V1\StorefrontController;
 use App\Http\Controllers\Api\V1\WishlistController;
+use App\Http\Controllers\Web\AdminGoogleAuthController;
 use App\Http\Controllers\Web\GoogleAuthController;
 use Illuminate\Support\Facades\Route;
 
@@ -77,6 +78,7 @@ Route::prefix('v1')->group(function (): void {
     Route::get('/admin/auth/session', [AdminAuthController::class, 'session']);
     Route::post('/admin/auth/login', [AdminAuthController::class, 'login'])->middleware('throttle:admin-login');
     Route::post('/admin/auth/logout', [AdminAuthController::class, 'logout']);
+    Route::get('/admin/auth/google/status', [AdminGoogleAuthController::class, 'status']);
 
     // Protected Administrator Management APIs (rejects unauthenticated & non-admin customers)
     Route::prefix('admin')->middleware('auth.admin')->group(function (): void {

@@ -39,17 +39,15 @@ async function run() {
 
       const heroCheck = await page.evaluate(() => {
         const hero = document.querySelector('.hero');
+        const link = document.querySelector('.hero-slide.is-active .hero-media-link');
         const img = document.querySelector('.hero-slide.is-active img, .hero > img');
-        const copy = document.querySelector('.hero-slide.is-active .hero-copy, .hero-copy');
-        const shade = document.querySelector('.hero-slide.is-active .hero-shade, .hero-shade');
-        const h1 = document.querySelector('.hero-slide.is-active h1');
-        if (!hero || !img || !copy || !shade || !h1) {
+        const overlaidTextCount = document.querySelectorAll('.hero-copy, .hero-shade, .hero-scroll, .hero-index, .hero .vertical-label').length;
+        if (!hero || !link || !img) {
           return { missing: true };
         }
         const hr = hero.getBoundingClientRect();
+        const lr = link.getBoundingClientRect();
         const ir = img.getBoundingClientRect();
-        const cr = copy.getBoundingClientRect();
-        const sr = shade.getBoundingClientRect();
         const imgStyle = getComputedStyle(img);
 
         return {
@@ -57,24 +55,22 @@ async function run() {
           overflow: document.documentElement.scrollWidth > window.innerWidth + 1,
           heroWidth: Math.round(hr.width),
           heroHeight: Math.round(hr.height),
+          linkWidth: Math.round(lr.width),
+          linkHeight: Math.round(lr.height),
           imgWidth: Math.round(ir.width),
           imgHeight: Math.round(ir.height),
-          shadeWidth: Math.round(sr.width),
-          shadeHeight: Math.round(sr.height),
-          copyOverlaidInsideImg:
-            cr.left >= ir.left - 2 &&
-            cr.right <= ir.right + 2 &&
-            cr.top >= ir.top - 2 &&
-            cr.bottom <= ir.bottom + 2,
+          overlaidTextCount,
+          href: link.getAttribute('href'),
           objectFit: imgStyle.objectFit,
           imgPosition: imgStyle.position,
-          h1Text: h1.innerText.replace(/\s+/g, ' ').trim(),
         };
       });
 
       console.log(`  [${vp.name}]`, heroCheck);
       assert.strictEqual(heroCheck.missing, false, `Hero elements missing at ${vp.name}`);
       assert.strictEqual(heroCheck.overflow, false, `Horizontal overflow at ${vp.name}`);
+      assert.strictEqual(heroCheck.overlaidTextCount, 0, `Banner 1 must have zero overlaid text elements at ${vp.name}`);
+      assert.ok(Boolean(heroCheck.href), `Whole Banner 1 image must wrap in clickable link at ${vp.name}`);
       assert.ok(
         Math.abs(heroCheck.imgWidth - heroCheck.heroWidth) <= 2,
         `Hero image width (${heroCheck.imgWidth}) must cover full hero width (${heroCheck.heroWidth}) at ${vp.name}`,
@@ -83,10 +79,10 @@ async function run() {
         Math.abs(heroCheck.imgHeight - heroCheck.heroHeight) <= 2,
         `Hero image height (${heroCheck.imgHeight}) must cover full hero height (${heroCheck.heroHeight}) at ${vp.name}`,
       );
-      assert.strictEqual(
-        heroCheck.copyOverlaidInsideImg,
-        true,
-        `Hero copy must be overlaid on top of full-bleed background at ${vp.name}`,
+      assert.ok(
+        Math.abs(heroCheck.linkWidth - heroCheck.heroWidth) <= 2 &&
+          Math.abs(heroCheck.linkHeight - heroCheck.heroHeight) <= 2,
+        `Clickable link must span full Banner 1 area at ${vp.name}`,
       );
       assert.strictEqual(heroCheck.objectFit, 'cover', `Hero image object-fit must be cover at ${vp.name}`);
 
@@ -215,14 +211,21 @@ async function run() {
     });
 
     await carouselPage.goto(APP_URL, { waitUntil: 'domcontentloaded' });
-    await carouselPage.waitForSelector('.hero-index', { timeout: 10000 });
-    let indexText = await carouselPage.locator('.hero-index').innerText();
-    assert.ok(indexText.includes('01 / SLIDE ONE'), `Expected slide 1, got: ${indexText}`);
+    await carouselPage.waitForSelector('.hero-controls-bar .slider-dot', { timeout: 10000 });
+    const getActiveSlideLabel = () =>
+      carouselPage.evaluate(() => {
+        const dots = Array.from(document.querySelectorAll('.hero-controls-bar .slider-dot'));
+        const idx = dots.findIndex((d) => d.classList.contains('active'));
+        const label = document.querySelector('.hero-slide.is-active .hero-media-link')?.getAttribute('aria-label') || '';
+        return { idx, label };
+      });
+    let slideInfo = await getActiveSlideLabel();
+    assert.strictEqual(slideInfo.idx, 0, `Expected slide 1 active, got idx=${slideInfo.idx}`);
 
     // Wait 2.3s -> image durationSeconds=2 must auto-advance to Slide 2 (VIDEO FEATURE)
     await carouselPage.waitForTimeout(2300);
-    indexText = await carouselPage.locator('.hero-index').innerText();
-    assert.ok(indexText.includes('02 / VIDEO FEATURE'), `Expected auto-advance to slide 2 video, got: ${indexText}`);
+    slideInfo = await getActiveSlideLabel();
+    assert.strictEqual(slideInfo.idx, 1, `Expected auto-advance to slide 2 video, got idx=${slideInfo.idx}`);
 
     // Verify video does NOT have loop attribute and is actively playing
     const videoState = await carouselPage.evaluate(() => {
@@ -234,23 +237,27 @@ async function run() {
 
     // Wait 2.4s (longer than durationSeconds=2) -> real 4.2s video must STILL be active!
     await carouselPage.waitForTimeout(2400);
-    indexText = await carouselPage.locator('.hero-index').innerText();
-    assert.ok(
-      indexText.includes('02 / VIDEO FEATURE'),
-      `Video slide must NOT advance on an arbitrary 2s timer before real playback completes! Got: ${indexText}`,
+    slideInfo = await getActiveSlideLabel();
+    assert.strictEqual(
+      slideInfo.idx,
+      1,
+      `Video slide must NOT advance on an arbitrary 2s timer before real playback completes! Got idx=${slideInfo.idx}`,
     );
 
     // Wait up to 4s for the real 4.2s WebM video to finish playing naturally (`ended` event) -> Slide 3
     await carouselPage.waitForFunction(
-      () => document.querySelector('.hero-index')?.textContent?.includes('03 / SLIDE THREE'),
+      () => {
+        const dots = Array.from(document.querySelectorAll('.hero-controls-bar .slider-dot'));
+        return dots.findIndex((d) => d.classList.contains('active')) === 2;
+      },
       { timeout: 5000 },
     );
 
     // Verify manual Next arrow wraps back to Slide 1
     await carouselPage.click('button[aria-label="Next hero slide"]');
     await carouselPage.waitForTimeout(300);
-    indexText = await carouselPage.locator('.hero-index').innerText();
-    assert.ok(indexText.includes('01 / SLIDE ONE'), `Expected manual wrap back to slide 1, got: ${indexText}`);
+    slideInfo = await getActiveSlideLabel();
+    assert.strictEqual(slideInfo.idx, 0, `Expected manual wrap back to slide 1, got idx=${slideInfo.idx}`);
     console.log('  ✓ Real mixed-media carousel lifecycle passed (2s image -> 4.2s real video waits for ended -> slide 3 -> manual wrap).');
     await carouselCtx.close();
 
@@ -288,7 +295,7 @@ async function run() {
     const firstResponsePromise = cartPage.waitForResponse(
       (res) => res.url().includes('/api/v1/cart/items') && res.request().method() === 'POST',
     );
-    const addBtn = cartPage.locator('.buy-row button.primary-button:has-text("Add to bag")');
+    const addBtn = cartPage.locator('.buy-row button.primary-button').first();
     await addBtn.click();
     // Instant check (< 250ms) before 600ms server delay finishes!
     await cartPage.waitForSelector('.buy-row button.primary-button:has-text("Added to your bag")', { timeout: 250 });
@@ -299,7 +306,7 @@ async function run() {
     assert.strictEqual(badgeCount, '1', 'Header bag badge must update optimistically to 1');
 
     // Second rapid click while in-flight -> deduped
-    await cartPage.locator('.buy-row button.primary-button').click();
+    await addBtn.click();
     await firstResponsePromise;
     await cartPage.waitForTimeout(150);
     assert.strictEqual(postRequests, 1, `Rapid clicks during in-flight must emit only 1 request, emitted ${postRequests}`);
@@ -309,11 +316,11 @@ async function run() {
     const failedResponsePromise = cartPage.waitForResponse(
       (res) => res.url().includes('/api/v1/cart/items') && res.status() === 422,
     );
-    await cartPage.locator('.buy-row button.primary-button:has-text("Add to bag")').click();
+    await addBtn.click();
     await failedResponsePromise;
     await cartPage.waitForTimeout(150);
     const badgeAfterRollback = await cartPage.locator('.bag span').innerText();
-    const btnTextAfterRollback = await cartPage.locator('.buy-row button.primary-button').innerText();
+    const btnTextAfterRollback = await addBtn.innerText();
     console.log(`  ✓ After failed server request -> rolled back count=${badgeAfterRollback}, button="${btnTextAfterRollback}"`);
     assert.strictEqual(badgeAfterRollback, '1', 'Failed request must roll back optimistic header bag count to 1');
     assert.ok(btnTextAfterRollback.includes('Add to bag'), 'Failed request must roll back optimistic button text');

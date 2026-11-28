@@ -50,7 +50,8 @@ class AdminReviewController extends Controller
             'hidden' => Review::where('status', 'hidden')->count(),
         ];
 
-        $query->orderByDesc('is_pinned')
+        $query->orderByRaw("CASE WHEN status = 'pending' THEN 0 ELSE 1 END")
+            ->orderByDesc('is_pinned')
             ->orderBy('sort_order')
             ->orderByDesc('created_at');
 

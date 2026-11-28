@@ -73,6 +73,7 @@ function computeOptimisticTotals(items: CartItem[], couponDiscountPaise: Paise, 
 
 const inFlightAddKeys = new Set<string>();
 const inFlightUpdateIds = new Set<string>();
+let cartRequestSeq = 0;
 
 export const useCartStore = create<CartState>((set, get) => ({
   items: [],
@@ -88,9 +89,14 @@ export const useCartStore = create<CartState>((set, get) => ({
   lastSyncedAt: 0,
 
   loadCart: async () => {
+    const seq = ++cartRequestSeq;
     set({ isLoading: true });
     try {
       const cart = await getCartService().getCart();
+      if (seq !== cartRequestSeq) {
+        set({ isLoading: false });
+        return;
+      }
       set({ ...mapCart(cart), isLoading: false });
     } catch {
       set({ isLoading: false });
@@ -103,6 +109,7 @@ export const useCartStore = create<CartState>((set, get) => ({
       return;
     }
     inFlightAddKeys.add(dedupeKey);
+    const seq = ++cartRequestSeq;
 
     const prev = captureSnapshot(get());
     const existingIdx = prev.items.findIndex(
@@ -134,7 +141,11 @@ export const useCartStore = create<CartState>((set, get) => ({
 
     try {
       const cart = await getCartService().addItem(productId, variantId, quantity);
-      set({ ...mapCart(cart), isSyncing: false });
+      if (seq === cartRequestSeq) {
+        set({ ...mapCart(cart), isSyncing: false });
+      } else {
+        set({ isSyncing: false });
+      }
     } catch (err) {
       set({ ...prev, isSyncing: false });
       throw err;
@@ -148,6 +159,7 @@ export const useCartStore = create<CartState>((set, get) => ({
       return;
     }
     inFlightUpdateIds.add(itemId);
+    const seq = ++cartRequestSeq;
 
     const prev = captureSnapshot(get());
     const nextItems =
@@ -160,7 +172,11 @@ export const useCartStore = create<CartState>((set, get) => ({
 
     try {
       const cart = await getCartService().updateQuantity(itemId, quantity);
-      set({ ...mapCart(cart), isSyncing: false });
+      if (seq === cartRequestSeq) {
+        set({ ...mapCart(cart), isSyncing: false });
+      } else {
+        set({ isSyncing: false });
+      }
     } catch (err) {
       set({ ...prev, isSyncing: false });
       throw err;
@@ -174,6 +190,7 @@ export const useCartStore = create<CartState>((set, get) => ({
       return;
     }
     inFlightUpdateIds.add(itemId);
+    const seq = ++cartRequestSeq;
 
     const prev = captureSnapshot(get());
     const nextItems = prev.items.filter((i) => i.id !== itemId);
@@ -182,7 +199,11 @@ export const useCartStore = create<CartState>((set, get) => ({
 
     try {
       const cart = await getCartService().removeItem(itemId);
-      set({ ...mapCart(cart), isSyncing: false });
+      if (seq === cartRequestSeq) {
+        set({ ...mapCart(cart), isSyncing: false });
+      } else {
+        set({ isSyncing: false });
+      }
     } catch (err) {
       set({ ...prev, isSyncing: false });
       throw err;
@@ -192,10 +213,15 @@ export const useCartStore = create<CartState>((set, get) => ({
   },
 
   applyCoupon: async (code) => {
+    const seq = ++cartRequestSeq;
     set({ isSyncing: true });
     try {
       const cart = await getCartService().applyCoupon(code);
-      set({ ...mapCart(cart), isSyncing: false });
+      if (seq === cartRequestSeq) {
+        set({ ...mapCart(cart), isSyncing: false });
+      } else {
+        set({ isSyncing: false });
+      }
     } catch (err) {
       set({ isSyncing: false });
       throw err;
@@ -203,23 +229,34 @@ export const useCartStore = create<CartState>((set, get) => ({
   },
 
   removeCoupon: async () => {
+    const seq = ++cartRequestSeq;
     set({ isSyncing: true });
     try {
       const cart = await getCartService().removeCoupon();
-      set({ ...mapCart(cart), isSyncing: false });
+      if (seq === cartRequestSeq) {
+        set({ ...mapCart(cart), isSyncing: false });
+      } else {
+        set({ isSyncing: false });
+      }
     } catch {
       set({ isSyncing: false });
     }
   },
 
   clearCart: async () => {
+    const seq = ++cartRequestSeq;
     const cart = await getCartService().clearCart();
-    set({ ...mapCart(cart) });
+    if (seq === cartRequestSeq) {
+      set({ ...mapCart(cart) });
+    }
   },
 
   revalidateCart: async () => {
+    const seq = ++cartRequestSeq;
     const cart = await getCartService().revalidateCart();
-    set({ ...mapCart(cart) });
+    if (seq === cartRequestSeq) {
+      set({ ...mapCart(cart) });
+    }
     return cart;
   },
 }));

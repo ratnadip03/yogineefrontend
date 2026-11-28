@@ -48,17 +48,26 @@ async function run() {
 
     // Capture all 4 slides via dot pagination indicators & assert hero dimensions stay unchanged
     for (let i = 0; i < initialInfo.slideCount; i++) {
-      if (i > 0) {
-        await page.locator('.hero-controls-bar .slider-dot').nth(i).click();
-        await page.evaluate(() => window.scrollTo(0, 0));
-        await page.waitForTimeout(950); // wait for 0.85s opacity fade transition
-      }
-      const activeIdxText = await page.locator('.hero-index').innerText();
-      const h = await page.evaluate(() => Math.round(document.querySelector('.hero').getBoundingClientRect().height));
-      assert.strictEqual(h, 900, `Hero height must stay unchanged at 900px on slide ${i + 1}`);
-      assert.ok(activeIdxText.startsWith(String(i + 1).padStart(2, '0')), `Expected slide ${i + 1}, got ${activeIdxText}`);
+      await page.locator('.hero-controls-bar .slider-dot').nth(i).click();
+      await page.evaluate(() => window.scrollTo(0, 0));
+      await page.waitForTimeout(i === 0 ? 350 : 950); // wait for 0.85s opacity fade transition
+      const slideMeta = await page.evaluate(() => {
+        const activeSlide = document.querySelector('.hero-slide.is-active');
+        const link = activeSlide?.querySelector('.hero-media-link');
+        const dots = Array.from(document.querySelectorAll('.hero-controls-bar .slider-dot'));
+        return {
+          h: Math.round(document.querySelector('.hero').getBoundingClientRect().height),
+          activeDot: dots.findIndex((d) => d.classList.contains('active')),
+          href: link?.getAttribute('href'),
+          hasOverlayText: Boolean(document.querySelector('.hero-copy, .hero-shade, .hero-scroll, .hero-index')),
+        };
+      });
+      assert.strictEqual(slideMeta.h, 900, `Hero height must stay unchanged at 900px on slide ${i + 1}`);
+      assert.strictEqual(slideMeta.activeDot, i, `Expected dot ${i + 1} active`);
+      assert.strictEqual(slideMeta.hasOverlayText, false, 'Banner 1 must have no overlaid text');
+      assert.ok(Boolean(slideMeta.href), `Slide ${i + 1} must have clickable redirect link`);
       await page.screenshot({ path: path.join(OUT_DIR, `slide-${i + 1}-1440x900.png`), fullPage: false });
-      console.log(`  ✓ Captured Slide ${i + 1}: ${activeIdxText}`);
+      console.log(`  ✓ Captured Clickable Image Slide ${i + 1} -> ${slideMeta.href}`);
     }
 
     await context.close();

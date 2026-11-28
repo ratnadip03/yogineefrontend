@@ -80,8 +80,8 @@ export const RegisterPage: React.FC = () => {
   };
 
   return (
-    <main className="page-shell auth-page">
-      <div className="mb-6">
+    <main className="page-shell auth-page auth-page-register">
+      <div className="mb-3">
         <Link to="/" className="text-link inline-flex items-center gap-1.5">
           <ArrowLeft size={14} /> Back to home
         </Link>
@@ -92,83 +92,85 @@ export const RegisterPage: React.FC = () => {
         Create your <em>account.</em>
       </h1>
 
-      <form onSubmit={onSubmit} className="auth-form" noValidate>
-        <label>
-          Full name
-          <input
-            name="name"
-            type="text"
-            required
-            maxLength={120}
-            placeholder="Your full name"
-            autoComplete="name"
-          />
-        </label>
-        <label>
-          Mobile number
-          <input
-            name="phone"
-            type="tel"
-            required
-            maxLength={15}
-            placeholder="10-digit mobile number"
-            autoComplete="tel"
-          />
-        </label>
-        <label>
-          Email address
-          <input
-            name="email"
-            type="email"
-            required
-            placeholder="you@example.com"
-            autoComplete="email"
-          />
-        </label>
-        <label>
-          Password
-          <div className="relative">
+      <form onSubmit={onSubmit} className="auth-form auth-form-compact" noValidate>
+        <div className="auth-form-grid">
+          <label>
+            Full name
             <input
-              name="password"
-              type={showPass ? 'text' : 'password'}
+              name="name"
+              type="text"
               required
-              minLength={8}
-              placeholder="At least 8 characters"
-              autoComplete="new-password"
-              className="pr-10"
+              maxLength={120}
+              placeholder="Your full name"
+              autoComplete="name"
             />
-            <button
-              type="button"
-              onClick={() => setShowPass((s) => !s)}
-              aria-label="Toggle password visibility"
-              className="absolute right-3 top-1/2 -translate-y-1/2 text-[#6b6156]"
-            >
-              {showPass ? <EyeOff size={16} /> : <Eye size={16} />}
-            </button>
-          </div>
-        </label>
-        <label>
-          Confirm password
-          <div className="relative">
+          </label>
+          <label>
+            Mobile number
             <input
-              name="password_confirmation"
-              type={showConfirmPass ? 'text' : 'password'}
+              name="phone"
+              type="tel"
               required
-              minLength={8}
-              placeholder="Re-enter your password"
-              autoComplete="new-password"
-              className="pr-10"
+              maxLength={15}
+              placeholder="10-digit mobile number"
+              autoComplete="tel"
             />
-            <button
-              type="button"
-              onClick={() => setShowConfirmPass((s) => !s)}
-              aria-label="Toggle confirm password visibility"
-              className="absolute right-3 top-1/2 -translate-y-1/2 text-[#6b6156]"
-            >
-              {showConfirmPass ? <EyeOff size={16} /> : <Eye size={16} />}
-            </button>
-          </div>
-        </label>
+          </label>
+          <label className="auth-field-full">
+            Email address
+            <input
+              name="email"
+              type="email"
+              required
+              placeholder="you@example.com"
+              autoComplete="email"
+            />
+          </label>
+          <label>
+            Password
+            <div className="relative">
+              <input
+                name="password"
+                type={showPass ? 'text' : 'password'}
+                required
+                minLength={8}
+                placeholder="At least 8 characters"
+                autoComplete="new-password"
+                className="pr-10"
+              />
+              <button
+                type="button"
+                onClick={() => setShowPass((s) => !s)}
+                aria-label="Toggle password visibility"
+                className="absolute right-3 top-1/2 -translate-y-1/2 text-[#6b6156]"
+              >
+                {showPass ? <EyeOff size={16} /> : <Eye size={16} />}
+              </button>
+            </div>
+          </label>
+          <label>
+            Confirm password
+            <div className="relative">
+              <input
+                name="password_confirmation"
+                type={showConfirmPass ? 'text' : 'password'}
+                required
+                minLength={8}
+                placeholder="Re-enter your password"
+                autoComplete="new-password"
+                className="pr-10"
+              />
+              <button
+                type="button"
+                onClick={() => setShowConfirmPass((s) => !s)}
+                aria-label="Toggle confirm password visibility"
+                className="absolute right-3 top-1/2 -translate-y-1/2 text-[#6b6156]"
+              >
+                {showConfirmPass ? <EyeOff size={16} /> : <Eye size={16} />}
+              </button>
+            </div>
+          </label>
+        </div>
 
         {error && (
           <p role="alert" className="auth-error">

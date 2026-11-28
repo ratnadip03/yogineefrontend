@@ -3,7 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { AlertTriangle, CheckCircle2, CreditCard, ShieldCheck, Truck } from 'lucide-react';
+import { AlertTriangle, CheckCircle2, CreditCard, ShieldCheck, Tag, Truck, X } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { Button, EmptyState, Input, Select } from '../../components/ui';
 import { env } from '../../config';
@@ -37,14 +37,27 @@ type AddressFormValues = z.infer<typeof addressSchema>;
 export const CheckoutPage: React.FC = () => {
   const navigate = useNavigate();
   const { customer } = useAuthStore();
-  const { items, couponCode, couponDiscountPaise, subtotalPaise, shippingPaise, totalPaise, priceChanges, revalidateCart, loadCart } =
-    useCartStore();
+  const {
+    items,
+    couponCode,
+    couponDiscountPaise,
+    subtotalPaise,
+    shippingPaise,
+    totalPaise,
+    priceChanges,
+    revalidateCart,
+    loadCart,
+    applyCoupon,
+    removeCoupon,
+  } = useCartStore();
   const { data: settings } = useSettings();
   const { data: productsRes } = useProducts({ perPage: 100 });
   const productMap = new Map(productsRes?.data.map((p) => [p.id, p]) ?? []);
 
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>('cod');
   const [submitting, setSubmitting] = useState(false);
+  const [couponInput, setCouponInput] = useState('');
+  const [applyingCoupon, setApplyingCoupon] = useState(false);
   const [placedOrder, setPlacedOrder] = useState<Order | null>(null);
 
   const defaultAddr = customer?.addresses?.find((a) => a.isDefault) ?? customer?.addresses?.[0];
@@ -75,6 +88,34 @@ export const CheckoutPage: React.FC = () => {
 
   const codFee = paymentMethod === 'cod' ? (settings?.codChargePaise ?? 0) : 0;
   const finalTotal = totalPaise + codFee;
+
+  const handleApplyCoupon = async () => {
+    const code = couponInput.trim().toUpperCase();
+    if (!code || applyingCoupon) return;
+    setApplyingCoupon(true);
+    try {
+      await applyCoupon(code);
+      toast.success(`Coupon ${code} applied`);
+      setCouponInput('');
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Invalid or ineligible coupon code');
+    } finally {
+      setApplyingCoupon(false);
+    }
+  };
+
+  const handleRemoveCoupon = async () => {
+    if (applyingCoupon) return;
+    setApplyingCoupon(true);
+    try {
+      await removeCoupon();
+      toast.success('Coupon removed');
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Failed to remove coupon');
+    } finally {
+      setApplyingCoupon(false);
+    }
+  };
 
   const onSubmit = async (address: AddressFormValues) => {
     setSubmitting(true);
@@ -416,6 +457,55 @@ export const CheckoutPage: React.FC = () => {
               })}
             </div>
 
+            {/* Coupon Code Option on Checkout / Buy Now Page */}
+            <div className="pt-3 border-t border-border space-y-2">
+              <div className="flex items-center gap-1.5 text-xs font-semibold text-text-primary">
+                <Tag className="h-3.5 w-3.5 text-primary" />
+                <span>Promo / Coupon Code</span>
+              </div>
+              {couponCode ? (
+                <div className="flex items-center justify-between gap-2 rounded-lg bg-emerald-50 border border-emerald-200 px-3 py-2 text-xs">
+                  <span className="font-medium text-emerald-900">
+                    Applied <strong>{couponCode}</strong> (-{formatPrice(couponDiscountPaise)})
+                  </span>
+                  <button
+                    type="button"
+                    disabled={applyingCoupon}
+                    onClick={() => void handleRemoveCoupon()}
+                    className="inline-flex items-center gap-1 font-semibold text-emerald-800 hover:underline cursor-pointer"
+                  >
+                    <X className="h-3.5 w-3.5" /> Remove
+                  </button>
+                </div>
+              ) : (
+                <div className="flex gap-2">
+                  <input
+                    type="text"
+                    value={couponInput}
+                    onChange={(e) => setCouponInput(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter') {
+                        e.preventDefault();
+                        void handleApplyCoupon();
+                      }
+                    }}
+                    placeholder="Enter coupon code (e.g. WELCOME10)"
+                    aria-label="Coupon code"
+                    className="flex-1 rounded-lg border border-border bg-white px-3 py-2 text-xs text-text-primary focus:outline-none focus:border-primary"
+                  />
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    loading={applyingCoupon}
+                    onClick={() => void handleApplyCoupon()}
+                  >
+                    Apply
+                  </Button>
+                </div>
+              )}
+            </div>
+
             <div className="space-y-2 text-sm pt-3 border-t border-border">
               <div className="flex justify-between text-text-secondary">
                 <span>Subtotal</span>
@@ -451,7 +541,9 @@ export const CheckoutPage: React.FC = () => {
 
             <p className="text-[11px] text-text-secondary flex items-center justify-center gap-1.5 text-center">
               <ShieldCheck className="h-4 w-4 text-primary shrink-0" />
-              Demonstration mode: orders save locally in your browser.
+              {env.dataMode === 'api'
+                ? 'Prices, coupons & stock are validated securely from the store catalog.'
+                : 'Demonstration mode: orders save locally in your browser.'}
             </p>
           </div>
         </div>

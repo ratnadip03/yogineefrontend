@@ -182,7 +182,7 @@ class Banner extends Model
             'posterImage' => $posterUrl,
             'focalPoint' => $this->focal_point ?? 'center center',
             'indexCaption' => $this->index_caption,
-            'buttonText' => $this->button_text ?? 'Shop now',
+            'buttonText' => $this->button_text ?? '',
             'buttonLink' => $this->button_link ?? '/shop',
             'secondaryButtonText' => $this->secondary_button_text,
             'secondaryButtonLink' => $this->secondary_button_link,

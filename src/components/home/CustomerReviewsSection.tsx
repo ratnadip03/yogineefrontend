@@ -20,6 +20,20 @@ export const CustomerReviewsSection: React.FC = () => {
 
   // Lightbox state
   const [lightboxMedia, setLightboxMedia] = useState<ReviewMedia | null>(null);
+  const [submittedPending, setSubmittedPending] = useState<{
+    id: string;
+    displayName: string;
+    rating: number;
+    title: string;
+    body: string;
+  }[]>(() => {
+    try {
+      const raw = sessionStorage.getItem('yh_pending_reviews');
+      return raw ? JSON.parse(raw) : [];
+    } catch {
+      return [];
+    }
+  });
 
   const reviews = reviewsRes?.data || [];
   const stats = reviewsRes?.stats || {
@@ -54,7 +68,7 @@ export const CustomerReviewsSection: React.FC = () => {
     }
 
     try {
-      await submitMutation.mutateAsync({
+      const created = await submitMutation.mutateAsync({
         displayName: displayName.trim(),
         rating,
         title: title.trim(),
@@ -62,7 +76,26 @@ export const CustomerReviewsSection: React.FC = () => {
         media: files.length > 0 ? files : undefined,
       });
 
-      setFormSuccess('Thank you! Your review has been submitted and is awaiting administrator verification.');
+      setSubmittedPending((prev) => {
+        const next = [
+          {
+            id: created?.id || String(Date.now()),
+            displayName: displayName.trim(),
+            rating,
+            title: title.trim(),
+            body: body.trim(),
+          },
+          ...prev,
+        ].slice(0, 3);
+        try {
+          sessionStorage.setItem('yh_pending_reviews', JSON.stringify(next));
+        } catch {
+          // ignore sessionStorage limits
+        }
+        return next;
+      });
+
+      setFormSuccess('Thank you! Your review has been saved to the database and will appear publicly once approved by an administrator.');
       // Reset fields
       setDisplayName('');
       setTitle('');
@@ -127,6 +160,51 @@ export const CustomerReviewsSection: React.FC = () => {
           </button>
         </div>
       </div>
+
+      {/* ── Reviews submitted in this session awaiting Admin approval ── */}
+      {submittedPending.filter((sp) => !reviews.some((r) => r.id === sp.id)).length > 0 && (
+        <div style={{ marginBottom: '22px', display: 'grid', gap: '12px' }}>
+          {submittedPending
+            .filter((sp) => !reviews.some((r) => r.id === sp.id))
+            .map((sp) => (
+              <div
+                key={sp.id}
+                style={{
+                  background: '#fffbeb',
+                  border: '1px solid #f59e0b66',
+                  padding: '14px 18px',
+                  borderRadius: '6px',
+                  display: 'flex',
+                  justifyContent: 'space-between',
+                  alignItems: 'center',
+                  gap: '12px',
+                  flexWrap: 'wrap',
+                }}
+              >
+                <div>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+                    <strong>{sp.title}</strong>
+                    <span
+                      style={{
+                        fontSize: '11px',
+                        fontWeight: 600,
+                        background: '#fef3c7',
+                        color: '#92400e',
+                        padding: '2px 8px',
+                        borderRadius: '999px',
+                      }}
+                    >
+                      Pending Admin Approval
+                    </span>
+                  </div>
+                  <p style={{ fontSize: '13px', color: '#5c534a', marginTop: '4px' }}>
+                    &ldquo;{sp.body}&rdquo; &mdash; {sp.displayName} ({sp.rating}/5)
+                  </p>
+                </div>
+              </div>
+            ))}
+        </div>
+      )}
 
       {/* ── Reviews Cards Grid ── */}
       {isLoading ? (

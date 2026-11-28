@@ -1,7 +1,6 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
-  ArrowDown,
   ArrowLeft,
   ArrowRight,
   ArrowUpRight,
@@ -77,16 +76,6 @@ function renderFormattedText(text: string, enableEm = false): React.ReactNode {
   });
 }
 
-function renderDescriptionWithBreak(text: string): React.ReactNode {
-  const lines = text.split('\n');
-  return lines.map((line, idx) => (
-    <React.Fragment key={idx}>
-      {idx > 0 && <br className="desktop-break" />}
-      {line}
-    </React.Fragment>
-  ));
-}
-
 function sanitizePublicMediaUrl(url?: string | null): string {
   const trimmed = (url ?? '').trim();
   if (!trimmed) return '';
@@ -103,7 +92,7 @@ export const AdvertisementSlider: React.FC<AdvertisementSliderProps> = ({
   defaultDurationSeconds = 7,
   previewMode = false,
 }) => {
-  const slides = banners.length > 0 ? banners : [DEFAULT_HERO_SLIDE];
+  const slides = useMemo(() => (banners.length > 0 ? banners : [DEFAULT_HERO_SLIDE]), [banners]);
   const [currentIndex, setCurrentIndex] = useState(0);
   const [isPaused, setIsPaused] = useState(false);
   const [autoplayBlocked, setAutoplayBlocked] = useState(false);
@@ -195,11 +184,8 @@ export const AdvertisementSlider: React.FC<AdvertisementSliderProps> = ({
       return;
     }
 
-    // Image slide lifecycle (or poster fallback when video failed)
+    // Image slide lifecycle (always active on startup unless manually paused)
     if (slides.length <= 1 || isPaused) return;
-    if (typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      return;
-    }
 
     const durationSec = Math.max(2, activeSlide.durationSeconds ?? defaultDurationSeconds);
     timerRef.current = window.setTimeout(() => {
@@ -304,6 +290,53 @@ export const AdvertisementSlider: React.FC<AdvertisementSliderProps> = ({
               const safeDesktop = sanitizePublicMediaUrl(slide.desktopImageUrl ?? slide.desktopImage) || fallbackImg;
               const safeMobile = sanitizePublicMediaUrl(slide.mobileImageUrl ?? slide.mobileImage) || safeDesktop;
               const imgError = Boolean(imageErrors[`promo-${key}`]);
+
+              const targetLink = (slide.buttonLink || '/shop').trim() || '/shop';
+              const isExternalLink = /^https?:\/\//i.test(targetLink);
+              const promoSubheading = (slide.subheading ?? '').trim();
+              const rawPromoTitle = (slide.title ?? '').trim();
+              const promoTitle = rawPromoTitle === '.' ? '' : rawPromoTitle;
+              const promoBody = (slide.description || slide.subtitle || '').trim();
+              const promoPrimaryBtn = (slide.buttonText ?? '').trim();
+              const promoSecondaryBtn = (slide.secondaryButtonText ?? '').trim();
+              const hasPromoTextBoxes = Boolean(
+                promoSubheading || promoTitle || promoBody || promoPrimaryBtn || promoSecondaryBtn,
+              );
+              const accessiblePromoLabel =
+                promoTitle.replace(/\*/g, '').replace(/\n/g, ' ').trim() ||
+                promoPrimaryBtn ||
+                'Explore Yoginee promotional offer';
+
+              const promoMedia = hasVideo ? (
+                <video
+                  ref={(el) => {
+                    if (el) videoRefs.current.set(idx, el);
+                    else videoRefs.current.delete(idx);
+                  }}
+                  src={safeVideo}
+                  poster={sanitizePublicMediaUrl(slide.posterImage) || safeDesktop}
+                  muted
+                  playsInline
+                  onEnded={() => handleVideoEnded(idx)}
+                  onError={() => handleVideoError(key, safeVideo)}
+                  style={focal ? { objectPosition: focal } : undefined}
+                />
+              ) : (
+                <picture>
+                  <source
+                    media="(max-width: 700px)"
+                    srcSet={imgError ? fallbackImg : safeMobile}
+                  />
+                  <img
+                    src={imgError ? fallbackImg : safeDesktop}
+                    alt={accessiblePromoLabel}
+                    loading={idx === 0 ? 'eager' : 'lazy'}
+                    onError={() => handleImageError(`promo-${key}`, safeDesktop)}
+                    style={focal ? { objectPosition: focal } : undefined}
+                  />
+                </picture>
+              );
+
               return (
                 <div
                   key={key}
@@ -314,51 +347,51 @@ export const AdvertisementSlider: React.FC<AdvertisementSliderProps> = ({
                   aria-label={`${idx + 1} of ${slides.length}`}
                 >
                   <div className="promo-slide">
-                    {hasVideo ? (
-                      <video
-                        ref={(el) => {
-                          if (el) videoRefs.current.set(idx, el);
-                          else videoRefs.current.delete(idx);
-                        }}
-                        src={safeVideo}
-                        poster={sanitizePublicMediaUrl(slide.posterImage) || safeDesktop}
-                        muted
-                        playsInline
-                        onEnded={() => handleVideoEnded(idx)}
-                        onError={() => handleVideoError(key, safeVideo)}
-                        style={focal ? { objectPosition: focal } : undefined}
-                      />
+                    {isExternalLink ? (
+                      <a
+                        className="promo-media-link"
+                        href={targetLink}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        aria-label={accessiblePromoLabel}
+                        tabIndex={currentIndex === idx ? 0 : -1}
+                      >
+                        {promoMedia}
+                      </a>
                     ) : (
-                      <picture>
-                        <source
-                          media="(max-width: 700px)"
-                          srcSet={imgError ? fallbackImg : safeMobile}
-                        />
-                        <img
-                          src={imgError ? fallbackImg : safeDesktop}
-                          alt={slide.title}
-                          loading={idx === 0 ? 'eager' : 'lazy'}
-                          onError={() => handleImageError(`promo-${key}`, safeDesktop)}
-                          style={focal ? { objectPosition: focal } : undefined}
-                        />
-                      </picture>
+                      <Link
+                        className="promo-media-link"
+                        to={targetLink}
+                        aria-label={accessiblePromoLabel}
+                        tabIndex={currentIndex === idx ? 0 : -1}
+                      >
+                        {promoMedia}
+                      </Link>
                     )}
-                    <div className="promo-slide-shade" />
-                    <div className="promo-slide-content">
-                      <span className="eyebrow">{slide.subheading || 'AYURVEDIC RITUAL'}</span>
-                      <h2>{renderFormattedText(slide.title, true)}</h2>
-                      <p>{slide.description || slide.subtitle}</p>
-                      <div style={{ display: 'flex', gap: '16px', flexWrap: 'wrap' }}>
-                        <Link className="primary-button" to={slide.buttonLink || '/shop'}>
-                          {slide.buttonText || 'Explore Ritual'} <ArrowUpRight size={18} />
-                        </Link>
-                        {slide.secondaryButtonText && (
-                          <Link className="secondary-button" to={slide.secondaryButtonLink || '/info'}>
-                            {slide.secondaryButtonText}
-                          </Link>
-                        )}
-                      </div>
-                    </div>
+                    {hasPromoTextBoxes && (
+                      <>
+                        <div className="promo-slide-shade" />
+                        <div className="promo-slide-content">
+                          {promoSubheading && <span className="eyebrow">{promoSubheading}</span>}
+                          {promoTitle && <h2>{renderFormattedText(promoTitle, true)}</h2>}
+                          {promoBody && <p>{promoBody}</p>}
+                          {(promoPrimaryBtn || promoSecondaryBtn) && (
+                            <div style={{ display: 'flex', gap: '16px', flexWrap: 'wrap' }}>
+                              {promoPrimaryBtn && (
+                                <Link className="primary-button" to={targetLink}>
+                                  {promoPrimaryBtn} <ArrowUpRight size={18} />
+                                </Link>
+                              )}
+                              {promoSecondaryBtn && (
+                                <Link className="secondary-button" to={slide.secondaryButtonLink || '/info'}>
+                                  {promoSecondaryBtn}
+                                </Link>
+                              )}
+                            </div>
+                          )}
+                        </div>
+                      </>
+                    )}
                   </div>
                 </div>
               );
@@ -437,12 +470,6 @@ export const AdvertisementSlider: React.FC<AdvertisementSliderProps> = ({
       style={previewMode ? { minHeight: '540px', height: '540px' } : undefined}
       aria-roledescription="carousel"
       aria-label="Featured Yoginee Rituals"
-      onMouseEnter={() => {
-        if (!activeIsVideo) setIsPaused(true);
-      }}
-      onMouseLeave={() => {
-        if (!activeIsVideo) setIsPaused(false);
-      }}
       onTouchStart={handleTouchStart}
       onTouchMove={handleTouchMove}
       onTouchEnd={handleTouchEnd}
@@ -462,12 +489,43 @@ export const AdvertisementSlider: React.FC<AdvertisementSliderProps> = ({
           const safeDesktop = sanitizePublicMediaUrl(slide.desktopImageUrl ?? slide.desktopImage) || fallbackDesktop;
           const safeMobile = sanitizePublicMediaUrl(slide.mobileImageUrl ?? slide.mobileImage) || safeDesktop || fallbackMobile;
           const heroImgError = Boolean(imageErrors[`hero-${key}`]);
+          const targetLink = (slide.buttonLink || '/shop').trim() || '/shop';
+          const isExternalLink = /^https?:\/\//i.test(targetLink);
+          const accessibleLabel = slide.title?.replace(/\*/g, '').replace(/\n/g, ' ').trim() || 'Explore Yoginee Healthcare offer';
 
-          // Normalize legacy slide subtitle/description cleanly
-          const eyebrowText = slide.subtitle || "Nature's wisdom. Your ritual.";
-          const descText =
-            slide.description ||
-            'Discover thoughtful Ayurvedic care for your hair,\nyour wellbeing, and the moments in between.';
+          const mediaElement = isVideo ? (
+            <video
+              ref={(el) => {
+                if (el) videoRefs.current.set(idx, el);
+                else videoRefs.current.delete(idx);
+              }}
+              src={safeVideo}
+              poster={sanitizePublicMediaUrl(slide.posterImage) || safeDesktop}
+              muted
+              playsInline
+              preload={idx === 0 || isCurrent ? 'auto' : 'metadata'}
+              onEnded={() => handleVideoEnded(idx)}
+              onError={() => handleVideoError(key, safeVideo)}
+              style={customFocal ? { objectPosition: customFocal } : undefined}
+            />
+          ) : (
+            <picture>
+              <source
+                media="(max-width: 700px)"
+                srcSet={heroImgError ? fallbackMobile : safeMobile}
+              />
+              <img
+                src={heroImgError ? fallbackDesktop : safeDesktop}
+                width={1472}
+                height={640}
+                alt={accessibleLabel}
+                fetchPriority={idx === 0 ? 'high' : 'auto'}
+                loading={idx === 0 ? 'eager' : 'lazy'}
+                onError={() => handleImageError(`hero-${key}`, safeDesktop)}
+                style={customFocal ? { objectPosition: customFocal } : undefined}
+              />
+            </picture>
+          );
 
           return (
             <div
@@ -478,63 +536,27 @@ export const AdvertisementSlider: React.FC<AdvertisementSliderProps> = ({
               aria-roledescription="slide"
               aria-label={`${idx + 1} of ${slides.length}`}
             >
-              {isVideo ? (
-                <video
-                  ref={(el) => {
-                    if (el) videoRefs.current.set(idx, el);
-                    else videoRefs.current.delete(idx);
-                  }}
-                  src={safeVideo}
-                  poster={sanitizePublicMediaUrl(slide.posterImage) || safeDesktop}
-                  muted
-                  playsInline
-                  preload={idx === 0 || isCurrent ? 'auto' : 'metadata'}
-                  onEnded={() => handleVideoEnded(idx)}
-                  onError={() => handleVideoError(key, safeVideo)}
-                  style={customFocal ? { objectPosition: customFocal } : undefined}
-                />
-              ) : (
-                <picture>
-                  <source
-                    media="(max-width: 700px)"
-                    srcSet={heroImgError ? fallbackMobile : safeMobile}
-                  />
-                  <img
-                    src={heroImgError ? fallbackDesktop : safeDesktop}
-                    width={1472}
-                    height={640}
-                    alt={slide.title || 'Ayurvedic botanical oil with neem leaves and a brass bowl on dark stone'}
-                    fetchPriority={idx === 0 ? 'high' : 'auto'}
-                    loading={idx === 0 ? 'eager' : 'lazy'}
-                    onError={() => handleImageError(`hero-${key}`, safeDesktop)}
-                    style={customFocal ? { objectPosition: customFocal } : undefined}
-                  />
-                </picture>
-              )}
-
-              <div className="hero-shade" />
-
-              <span className="vertical-label">
-                {slide.subheading || 'THE ART OF EVERYDAY AYURVEDA'}
-              </span>
-
-              <div className="hero-copy">
-                <span className="eyebrow">{eyebrowText}</span>
-                <h1>{renderFormattedText(slide.title || 'Rooted in nature.\nMade for *you.*', true)}</h1>
-                <p>{renderDescriptionWithBreak(descText)}</p>
-
-                <Link
-                  className="primary-button"
-                  to={slide.buttonLink || '/shop'}
+              {isExternalLink ? (
+                <a
+                  className="hero-media-link"
+                  href={targetLink}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label={accessibleLabel}
                   tabIndex={isCurrent ? 0 : -1}
                 >
-                  {slide.buttonText || 'Discover the collection'} <ArrowUpRight size={18} />
+                  {mediaElement}
+                </a>
+              ) : (
+                <Link
+                  className="hero-media-link"
+                  to={targetLink}
+                  aria-label={accessibleLabel}
+                  tabIndex={isCurrent ? 0 : -1}
+                >
+                  {mediaElement}
                 </Link>
-
-                <div className="hero-note">
-                  <span className="fine-line" /> A return to balance. A ritual of care.
-                </div>
-              </div>
+              )}
             </div>
           );
         })}
@@ -552,16 +574,14 @@ export const AdvertisementSlider: React.FC<AdvertisementSliderProps> = ({
         </button>
       )}
 
-      {/* Original bottom-left scroll prompt */}
-      {!previewMode && (
-        <a className="hero-scroll" href="#collection">
-          Explore your ritual <ArrowDown size={15} />
-        </a>
-      )}
-
       {/* Subtle centered carousel controls only when multiple slides exist */}
       {slides.length > 1 && (
-        <div className="hero-controls-bar" role="region" aria-label="Hero slide controls">
+        <div
+          className="hero-controls-bar"
+          role="region"
+          aria-label="Hero slide controls"
+          onClick={(e) => e.stopPropagation()}
+        >
           <button
             type="button"
             className="hero-ctrl-btn"
@@ -605,12 +625,6 @@ export const AdvertisementSlider: React.FC<AdvertisementSliderProps> = ({
           </button>
         </div>
       )}
-
-      {/* Original bottom-right slide index */}
-      <span className="hero-index">
-        {String(currentIndex + 1).padStart(2, '0')} /{' '}
-        {activeSlide.indexCaption || 'NATURE MEETS NURTURE'}
-      </span>
     </section>
   );
 };

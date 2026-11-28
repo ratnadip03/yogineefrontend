@@ -58,8 +58,8 @@ async function run() {
     assert.ok(!modalText.includes('IndexedDB'), 'Misleading IndexedDB notice must not appear');
     assert.ok(modalText.includes('Laravel'), 'Uploader helper should reference Laravel server storage');
 
-    await adminPage.fill('input[placeholder*="Rooted in nature"]', 'Uploaded Real Storage Test Slide');
-    await adminPage.fill('input[placeholder*="THE ART OF EVERYDAY"]', 'LARAVEL PERSISTENT MEDIA');
+    await adminPage.fill('input[placeholder*="Festive Offer Banner"]', 'Uploaded Real Storage Test Slide');
+    await adminPage.fill('input[placeholder*="/product/yoginee-bhringa-hair-oil-100ml"]', '/product/yoginee-bhringa-hair-oil-100ml');
 
     const fileInputs = adminPage.locator('input[type="file"]');
     // Desktop JPEG upload

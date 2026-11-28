@@ -80,6 +80,19 @@ export const ProductDetailPage: React.FC = () => {
     }
   };
 
+  const handleBuyNow = async () => {
+    if (stock <= 0) return;
+    try {
+      await addItem(product.id, activeVariant?.id, quantity, {
+        pricePaise,
+        mrpPaise: activeVariant ? activeVariant.mrpPaise : product.mrpPaise,
+      });
+      navigate('/checkout');
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Unable to proceed to checkout');
+    }
+  };
+
   const handleWishlist = async () => {
     const saved = await toggleItem(product.id);
     toast.success(saved ? 'Saved to wishlist' : 'Removed from wishlist');
@@ -181,6 +194,17 @@ export const ProductDetailPage: React.FC = () => {
                     ? 'Added to your bag'
                     : 'Add to bag'}
               </button>
+
+              {stock > 0 && (
+                <button
+                  type="button"
+                  className="primary-button"
+                  style={{ background: 'var(--gold)', color: 'var(--ink)' }}
+                  onClick={() => void handleBuyNow()}
+                >
+                  Buy now
+                </button>
+              )}
 
               <button
                 type="button"

@@ -168,6 +168,17 @@ export const AdminReviewsPage: React.FC = () => {
         ))}
       </div>
 
+      {counts.pending > 0 && activeTab !== 'pending' && (
+        <div className="rounded-lg bg-amber-50 border border-amber-200 px-4 py-2.5 flex flex-wrap items-center justify-between gap-3 text-xs text-amber-900">
+          <span>
+            <strong>{counts.pending}</strong> customer {counts.pending === 1 ? 'review is' : 'reviews are'} awaiting approval before appearing on the public storefront.
+          </span>
+          <Button size="sm" variant="outline" onClick={() => setActiveTab('pending')}>
+            View Pending Queue ({counts.pending})
+          </Button>
+        </div>
+      )}
+
       {/* Search Bar */}
       <div className="max-w-md">
         <Input

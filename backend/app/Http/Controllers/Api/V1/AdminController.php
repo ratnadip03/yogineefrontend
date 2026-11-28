@@ -509,8 +509,8 @@ class AdminController extends Controller
     public function bannerStore(Request $request): JsonResponse
     {
         $request->validate([
-            'title' => ['required_without:heading', 'nullable', 'string', 'max:191'],
-            'heading' => ['required_without:title', 'nullable', 'string', 'max:191'],
+            'title' => ['nullable', 'string', 'max:191'],
+            'heading' => ['nullable', 'string', 'max:191'],
             'placement' => ['nullable', 'in:banner_1,banner_2'],
             'media_type' => ['nullable', 'in:image,video'],
             'mediaType' => ['nullable', 'in:image,video'],
@@ -539,17 +539,19 @@ class AdminController extends Controller
             'placement' => $d['placement'] ?? 'banner_1',
             'media_type' => $mediaType,
             'title' => trim((string) ($d['title'] ?? $d['heading'] ?? '')),
-            'subheading' => $d['subheading'] ?? '',
-            'subtitle' => $d['subtitle'] ?? '',
-            'description' => $d['description'] ?? '',
+            'subheading' => trim((string) ($d['subheading'] ?? '')),
+            'subtitle' => trim((string) ($d['subtitle'] ?? '')),
+            'description' => trim((string) ($d['description'] ?? '')),
             'desktop_image' => $desktopPath,
             'mobile_image' => $mobilePath,
             'video_url' => $videoPath,
             'poster_image' => $posterPath,
             'focal_point' => $d['focalPoint'] ?? $d['focal_point'] ?? 'center center',
             'index_caption' => $d['indexCaption'] ?? $d['index_caption'] ?? null,
-            'button_text' => $d['buttonText'] ?? $d['button_text'] ?? $d['cta_text'] ?? 'Shop now',
-            'button_link' => $d['buttonLink'] ?? $d['button_link'] ?? $d['cta_url'] ?? '/shop',
+            'button_text' => array_key_exists('buttonText', $d) || array_key_exists('button_text', $d) || array_key_exists('cta_text', $d)
+                ? trim((string) ($d['buttonText'] ?? $d['button_text'] ?? $d['cta_text'] ?? ''))
+                : '',
+            'button_link' => trim((string) ($d['buttonLink'] ?? $d['button_link'] ?? $d['cta_url'] ?? '')) ?: '/shop',
             'secondary_button_text' => $d['secondaryButtonText'] ?? $d['secondary_button_text'] ?? null,
             'secondary_button_link' => $d['secondaryButtonLink'] ?? $d['secondary_button_link'] ?? null,
             'sort_order' => (int) ($d['sortOrder'] ?? $d['sort_order'] ?? 1),
@@ -605,18 +607,26 @@ class AdminController extends Controller
         $b->update([
             'placement' => $d['placement'] ?? $b->placement,
             'media_type' => $d['mediaType'] ?? $d['media_type'] ?? $b->media_type,
-            'title' => $d['title'] ?? $d['heading'] ?? $b->title,
-            'subheading' => array_key_exists('subheading', $d) ? $d['subheading'] : $b->subheading,
-            'subtitle' => array_key_exists('subtitle', $d) ? $d['subtitle'] : $b->subtitle,
-            'description' => array_key_exists('description', $d) ? $d['description'] : $b->description,
+            'title' => array_key_exists('title', $d)
+                ? trim((string) ($d['title'] ?? ''))
+                : (array_key_exists('heading', $d) ? trim((string) ($d['heading'] ?? '')) : $b->title),
+            'subheading' => array_key_exists('subheading', $d) ? (string) ($d['subheading'] ?? '') : $b->subheading,
+            'subtitle' => array_key_exists('subtitle', $d) ? (string) ($d['subtitle'] ?? '') : $b->subtitle,
+            'description' => array_key_exists('description', $d) ? (string) ($d['description'] ?? '') : $b->description,
             'desktop_image' => $newDesktop,
             'mobile_image' => $newMobile,
             'video_url' => $newVideo,
             'poster_image' => $newPoster,
             'focal_point' => $d['focalPoint'] ?? $d['focal_point'] ?? $b->focal_point ?? 'center center',
             'index_caption' => array_key_exists('indexCaption', $d) ? $d['indexCaption'] : ($d['index_caption'] ?? $b->index_caption),
-            'button_text' => $d['buttonText'] ?? $d['button_text'] ?? $d['cta_text'] ?? $b->button_text,
-            'button_link' => $d['buttonLink'] ?? $d['button_link'] ?? $d['cta_url'] ?? $b->button_link,
+            'button_text' => array_key_exists('buttonText', $d)
+                ? trim((string) ($d['buttonText'] ?? ''))
+                : (array_key_exists('button_text', $d)
+                    ? trim((string) ($d['button_text'] ?? ''))
+                    : (array_key_exists('cta_text', $d) ? trim((string) ($d['cta_text'] ?? '')) : ($b->button_text ?? ''))),
+            'button_link' => array_key_exists('buttonLink', $d) || array_key_exists('button_link', $d) || array_key_exists('cta_url', $d)
+                ? (trim((string) ($d['buttonLink'] ?? $d['button_link'] ?? $d['cta_url'] ?? '')) ?: '/shop')
+                : $b->button_link,
             'secondary_button_text' => array_key_exists('secondaryButtonText', $d) ? $d['secondaryButtonText'] : ($d['secondary_button_text'] ?? $b->secondary_button_text),
             'secondary_button_link' => array_key_exists('secondaryButtonLink', $d) ? $d['secondaryButtonLink'] : ($d['secondary_button_link'] ?? $b->secondary_button_link),
             'sort_order' => isset($d['sortOrder']) ? (int) $d['sortOrder'] : (isset($d['sort_order']) ? (int) $d['sort_order'] : $b->sort_order),
