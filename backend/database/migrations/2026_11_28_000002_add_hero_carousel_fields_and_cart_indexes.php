@@ -37,9 +37,9 @@ return new class extends Migration
 
         // Deduplicate any pre-existing null-variant duplicate rows before creating unique constraint
         $dups = DB::table('cart_items')
-            ->select('cart_id', 'product_id', 'variant_key', DB::raw('MIN(id) as keep_id'), DB::raw('SUM(quantity) as total_qty'), DB::raw('COUNT(*) as cnt'))
+            ->select('cart_id', 'product_id', 'variant_key', DB::raw('MIN(id) as keep_id'), DB::raw('SUM(quantity) as total_qty'))
             ->groupBy('cart_id', 'product_id', 'variant_key')
-            ->having('cnt', '>', 1)
+            ->havingRaw('COUNT(*) > 1')
             ->get();
 
         foreach ($dups as $dup) {

@@ -64,11 +64,12 @@ class CatalogSeeder extends Seeder
             'usage' => 'Take an appropriate quantity (approx. 10 ml), massage softly into the scalp using the comb-applicator cap, leave overnight, and rinse gently.',
             'safety_info' => 'For external use only. Store in a cool, dry place away from direct sunlight. Perform a patch test before first use.',
             'additional_details' => 'Manufactured By: Shri Shailam Ayurvedic Pharmacy, Plot No. 111, Nippani - 591237. Pack Size: 100 ml.',
-            'mrp_paise' => 29900,
+            'mrp_paise' => 30000,
             'price_paise' => 24900,
             'stock' => 100,
             'low_stock_threshold' => 10,
             'images' => [
+                '/assets/products/yoginee-bhringa-hair-oil-live.jpg',
                 '/assets/products/yoginee-bhringa-hair-oil-botanical.webp',
                 '/assets/products/yoginee-bhringa-hair-oil-main.webp',
                 '/assets/products/yoginee-bhringa-hair-oil-pack.webp',
@@ -81,7 +82,7 @@ class CatalogSeeder extends Seeder
         $bhringa->variants()->create([
             'name' => '100 ml (Comb Cap Bottle)',
             'sku' => 'YH-BHRINGA-100',
-            'mrp_paise' => 29900,
+            'mrp_paise' => 30000,
             'price_paise' => 24900,
             'stock' => 100,
             'is_default' => true,
@@ -154,8 +155,8 @@ class CatalogSeeder extends Seeder
                 'subheading' => 'THE ART OF EVERYDAY AYURVEDA',
                 'subtitle' => "Nature's wisdom. Your ritual.",
                 'description' => "Discover thoughtful Ayurvedic care for your hair,\nyour wellbeing, and the moments in between.",
-                'desktop_image' => '/assets/banners/campaign-brand-hero-desktop.webp',
-                'mobile_image' => '/assets/banners/campaign-brand-hero-mobile.webp',
+                'desktop_image' => '/assets/banners/live/slide1-desktop.jpg',
+                'mobile_image' => '/assets/banners/live/slide1-mobile.jpg',
                 'focal_point' => 'center center',
                 'index_caption' => 'NATURE MEETS NURTURE',
                 'button_text' => 'Discover the collection',
@@ -163,7 +164,7 @@ class CatalogSeeder extends Seeder
                 'secondary_button_text' => null,
                 'secondary_button_link' => null,
                 'sort_order' => 1,
-                'duration_seconds' => 7,
+                'duration_seconds' => 3,
                 'is_active' => true,
             ],
             [
@@ -173,8 +174,8 @@ class CatalogSeeder extends Seeder
                 'subheading' => 'PRECISION 5-PRONG COMB APPLICATOR',
                 'subtitle' => 'Direct-to-scalp botanical care.',
                 'description' => "Formulated under Dr. Amol Magadum to nourish roots cleanly\nwithout synthetic fragrances or mineral oils.",
-                'desktop_image' => '/assets/banners/campaign-spotlight-desktop.webp',
-                'mobile_image' => '/assets/banners/campaign-spotlight-mobile.webp',
+                'desktop_image' => '/assets/banners/live/slide2-desktop.jpg',
+                'mobile_image' => '/assets/banners/live/slide2-mobile.jpg',
                 'focal_point' => 'center center',
                 'index_caption' => 'PURE PRODUCT SPOTLIGHT',
                 'button_text' => 'Shop Bhringa Oil',
@@ -182,7 +183,7 @@ class CatalogSeeder extends Seeder
                 'secondary_button_text' => null,
                 'secondary_button_link' => null,
                 'sort_order' => 2,
-                'duration_seconds' => 7,
+                'duration_seconds' => 3,
                 'is_active' => true,
             ],
             [
@@ -192,8 +193,8 @@ class CatalogSeeder extends Seeder
                 'subheading' => 'CRAFTED IN SMALL BATCHES',
                 'subtitle' => 'Bhringraj, Til Oil, Amla & Brahmi.',
                 'description' => "Traditional botanical care prepared carefully at\nShri Shailam Ayurvedic Pharmacy, Nippani.",
-                'desktop_image' => '/assets/banners/campaign-lifestyle-desktop.webp',
-                'mobile_image' => '/assets/banners/campaign-lifestyle-mobile.webp',
+                'desktop_image' => '/assets/banners/live/slide3-desktop.png',
+                'mobile_image' => '/assets/banners/live/slide3-mobile.png',
                 'focal_point' => 'center center',
                 'index_caption' => 'AYURVEDIC LIFESTYLE',
                 'button_text' => 'Explore the collection',
@@ -201,26 +202,7 @@ class CatalogSeeder extends Seeder
                 'secondary_button_text' => null,
                 'secondary_button_link' => null,
                 'sort_order' => 3,
-                'duration_seconds' => 7,
-                'is_active' => true,
-            ],
-            [
-                'placement' => 'banner_1',
-                'media_type' => 'image',
-                'title' => "Shri Shailam\nAyurvedic *Legacy.*",
-                'subheading' => 'AUTHENTIC PROPRIETARY MEDICINE',
-                'subtitle' => 'From our Nippani pharmacy to your home.',
-                'description' => "Rooted in classical herbal compounding for everyday hair strength\nand healthy natural lustre.",
-                'desktop_image' => '/assets/banners/campaign-heritage-desktop.webp',
-                'mobile_image' => '/assets/banners/campaign-heritage-mobile.webp',
-                'focal_point' => 'center center',
-                'index_caption' => 'BRAND HERITAGE',
-                'button_text' => 'Read our story',
-                'button_link' => '/#brand-story',
-                'secondary_button_text' => null,
-                'secondary_button_link' => null,
-                'sort_order' => 4,
-                'duration_seconds' => 7,
+                'duration_seconds' => 3,
                 'is_active' => true,
             ],
         ];
@@ -246,28 +228,14 @@ class CatalogSeeder extends Seeder
                 'subheading' => '',
                 'subtitle' => '',
                 'description' => '',
-                'desktop_image' => '/assets/products/yoginee-bhringa-hair-oil-botanical.webp',
-                'mobile_image' => '/assets/products/yoginee-bhringa-hair-oil-botanical.webp',
+                'desktop_image' => '/assets/banners/live/promo1-desktop.jpg',
+                'mobile_image' => '/assets/banners/live/promo1-mobile.jpg',
                 'button_text' => '',
                 'button_link' => '/product/yoginee-bhringa-hair-oil-100ml',
                 'secondary_button_text' => null,
                 'secondary_button_link' => null,
                 'sort_order' => 1,
-                'is_active' => true,
-            ]);
-
-            Banner::create([
-                'placement' => 'banner_2',
-                'media_type' => 'image',
-                'title' => '',
-                'subheading' => '',
-                'subtitle' => '',
-                'description' => '',
-                'desktop_image' => '/assets/banners/hero-bhringa-desktop.webp',
-                'mobile_image' => '/assets/banners/hero-bhringa-mobile.webp',
-                'button_text' => '',
-                'button_link' => '/shop',
-                'sort_order' => 2,
+                'duration_seconds' => 3,
                 'is_active' => true,
             ]);
         }
@@ -341,6 +309,22 @@ class CatalogSeeder extends Seeder
                 'role' => 'superadmin',
                 'is_active' => true,
             ]);
+        }
+
+        // Provision the configured Google Administrator account on initial production boot (non-test)
+        if (! app()->runningUnitTests()) {
+            $adminGoogleEmail = strtolower(trim((string) config('services.google.admin_email', '')));
+            if ($adminGoogleEmail !== '' && ! AdminUser::whereRaw('LOWER(email) = ?', [$adminGoogleEmail])->exists()) {
+                $googleAdmin = new AdminUser([
+                    'name' => 'Yoginee Healthcare Admin',
+                    'username' => 'yogineehealthcare',
+                    'email' => $adminGoogleEmail,
+                    'password' => Hash::make(bin2hex(random_bytes(16))),
+                ]);
+                $googleAdmin->role = 'superadmin';
+                $googleAdmin->is_active = true;
+                $googleAdmin->save();
+            }
         }
     }
 }

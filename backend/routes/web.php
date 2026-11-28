@@ -5,6 +5,11 @@ use App\Http\Controllers\Web\GoogleAuthController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', function () {
+    $spa = public_path('spa.html');
+    if (is_file($spa)) {
+        return response()->file($spa);
+    }
+
     return response()->json([
         'app' => 'Yoginee Healthcare API',
         'version' => 'v1',
@@ -23,3 +28,13 @@ Route::middleware('throttle:admin-google-oauth')->group(function (): void {
     Route::get('/auth/admin/google/redirect', [AdminGoogleAuthController::class, 'redirect'])->name('oauth.admin.google.redirect');
     Route::get('/auth/admin/google/callback', [AdminGoogleAuthController::class, 'callback'])->name('oauth.admin.google.callback');
 });
+
+// Production single-origin React SPA fallback (when dist assets are bundled in public/spa.html)
+Route::get('/{any}', function () {
+    $spa = public_path('spa.html');
+    if (is_file($spa)) {
+        return response()->file($spa);
+    }
+
+    abort(404);
+})->where('any', '^(?!api|sanctum|auth|storage|up).*$');
